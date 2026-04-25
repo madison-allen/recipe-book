@@ -1,5 +1,6 @@
 import './App.css';
 import { useEffect, useState } from 'react';
+import { DndContext, useDraggable, useDroppable } from "@dnd-kit/core";
 
 let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -23,42 +24,58 @@ function App() {
     const [y, m, d] = item.planned.split("-").map(Number);
     const weekday = new Date(y, m-1, d).getDay();
 
-
     map.set(weekday, item);
   });
 
   let previouslyMadeRecipes = [];
-  previouslyMadeList.forEach(item => {
-    previouslyMadeRecipes.push(
-      <RecipeContainer
-        key={item.id}
-        title={item.title} 
-        url={item.url}
-      />
+  previouslyMadeList.forEach(item => previouslyMadeRecipes.push(item));
+
+  async function handleDragEnd(event) {
+    const { active, over } = event;
+
+    if (!over) return;
+
+    const recipeId = active.id;
+    const dayIndex = over.id;
+
+    const today = new Date();
+    const currentDay = today.getDay();
+
+    const diff = (dayIndex - currentDay + 7) % 7;
+
+    const newDate = new Date(today);
+    newDate.setDate(today.getDate() + diff);
+
+    const formatted = newDate.toLocaleDateString("en-CA");
+    console.log(formatted);
+    await updatePlannedDate(recipeId, formatted);
+
+    setRecipeList(prev =>
+      prev.map(r =>
+        r.id === recipeId
+          ? { ...r, planned: formatted }
+          : r
+      )
     );
-  });
+  }
 
   return (
-    <div className='App'>
-      {displayForm ? (
-        <AddRecipeForm 
-          setDisplayForm={setDisplayForm} 
-          setRecipeList={setRecipeList}
-        />
-      ) : (
-        <>
-        <Banner 
-          setDisplayForm={setDisplayForm} 
-        />
-        <WeekContainer
-          weekdayRecipeMap={map} 
-        />
-        <PreviousRecipeContainer
-          recipeList={previouslyMadeRecipes} 
-        />
-        </>
-      )}
-    </div>
+    <DndContext onDragEnd={handleDragEnd}>
+      <div className='App'>
+        {displayForm ? (
+          <AddRecipeForm 
+            setDisplayForm={setDisplayForm} 
+            setRecipeList={setRecipeList}
+          />
+        ) : (
+          <>
+            <Banner setDisplayForm={setDisplayForm} />
+            <WeekContainer weekdayRecipeMap={map} />
+            <PreviousRecipeContainer recipeList={previouslyMadeList} />
+          </>
+        )}
+      </div>
+    </DndContext>
   );
 }
 
@@ -104,7 +121,16 @@ function PreviousRecipeContainer({ recipeList }) {
   return (
     <div className='PrevousRecipeContainer'>
       <p>Previously Made</p>
-      <div className='recipeList'>{recipeList}</div>
+      <div className='recipeList'>
+        {recipeList.map(item => (
+          <RecipeContainer
+            key={item.id}
+            id={item.id}
+            title={item.title}
+            url={item.url}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -124,6 +150,7 @@ function WeekContainer({ weekdayRecipeMap }) {
         key={dayIndex}
         weekday={weekdays[dayIndex]}
         recipe={recipe}
+        dayIndex={dayIndex}
       />
     );
   }
@@ -137,13 +164,18 @@ function WeekContainer({ weekdayRecipeMap }) {
 
 // Render every day of the week and conditionally render
 // a RecipeContainer only if there is a recipe for that day of the week.
-function DayContainer({ weekday, recipe }) {
+function DayContainer({ weekday, recipe, dayIndex }) {
+  const { setNodeRef } = useDroppable({
+    id: dayIndex
+  });
+
   return (
-    <div className='DayContainer'>
+    <div ref={setNodeRef} className='DayContainer'>
       <p className='weekday'>{weekday}</p>
 
       {recipe && (
         <RecipeContainer
+          id={recipe.id}
           title={recipe.title}
           url={recipe.url}
         />
@@ -152,9 +184,17 @@ function DayContainer({ weekday, recipe }) {
   );
 }
 
-function RecipeContainer({ title, url }) {
+function RecipeContainer({ id, title, url }) {
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({
+    id: id
+  });
+
+  const style = transform
+    ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
+    : undefined;
+
   return (
-    <div className='RecipeContainer'>
+    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
       <button className='url' onClick={() => redirect(url)}>
         {title}
       </button>
@@ -191,9 +231,8 @@ function getPlannedRecipes(recipeList) {
   return recipeList.filter(item => {
     if (!item.planned) return false;
 
-    const plannedDate = new Date(item.planned);
-    plannedDate.setHours(0, 0, 0, 0);
-
+    const [y, m, d] = item.planned.split("-").map(Number);
+    const plannedDate = new Date(y, m - 1, d);
     const diff = (plannedDate - today) / (1000 * 60 * 60 * 24);
 
     return !isNaN(plannedDate) && plannedDate >= today && diff < 7;
@@ -217,6 +256,25 @@ async function saveNewRecipe(formData, setRecipeList) {
 
     const recipes = await getAllRecipes();
     setRecipeList(recipes);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function updatePlannedDate(id, planned) {
+  const url = new URL("http://localhost:9000/updatePlanned")
+
+  url.searchParams.append("id", id);
+  url.searchParams.append("planned", planned);
+
+  try {
+    const response = await fetch(url, {
+      method: "PUT"
+    });
+
+    if(!response.ok) {
+      throw new Error("Error updating planned date. Item will not be saved");
+    }
   } catch (error) {
     console.error(error);
   }
