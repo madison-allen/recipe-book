@@ -1,6 +1,6 @@
 import './App.css';
 import { useEffect, useState } from 'react';
-import { DndContext, useDraggable, useDroppable } from "@dnd-kit/core";
+import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerSensor, TouchSensor} from "@dnd-kit/core";
 
 let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -59,8 +59,18 @@ function App() {
     );
   }
 
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 150, // long press before drag
+        tolerance: 5
+      }
+    })
+  );
+
   return (
-    <DndContext onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
       <div className='App'>
         {displayForm ? (
           <AddRecipeForm 
@@ -194,10 +204,24 @@ function RecipeContainer({ id, title, url }) {
     : undefined;
 
   return (
-    <div ref={setNodeRef} style={style} {...listeners} {...attributes}>
-      <button className='url' onClick={() => redirect(url)}>
+    <div ref={setNodeRef} style={style} className='RecipeContainer'>
+
+      {/* Drag handle */}
+      <span
+        {...listeners}
+        {...attributes}
+        className="dragHandle"
+      >
+        ☰
+      </span>
+
+      {/* Clickable content */}
+      <span
+        className="url"
+        onClick={() => redirect(url)}
+      >
         {title}
-      </button>
+      </span>
     </div>
   );
 }
