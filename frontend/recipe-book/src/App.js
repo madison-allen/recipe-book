@@ -7,6 +7,8 @@ let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"
 function App() {
   const [recipeList, setRecipeList] = useState([]);
   const [displayForm, setDisplayForm] = useState(false);
+  const [displayEdit, setDisplayEdit] = useState(false);
+  const [editItem, setEditItem] = useState({});
 
   useEffect(() => {
     async function fetchRecipes() {
@@ -77,13 +79,29 @@ function App() {
             setDisplayForm={setDisplayForm} 
             setRecipeList={setRecipeList}
           />
+        ) : (displayEdit ? (
+          <EditRecipeForm
+            editItem={editItem}
+            setDisplayEdit={setDisplayEdit}
+            setRecipeList={setRecipeList}
+          />
         ) : (
           <>
             <Banner setDisplayForm={setDisplayForm} />
-            <WeekContainer weekdayRecipeMap={map} />
-            <PreviousRecipeContainer recipeList={previouslyMadeList} />
+            <WeekContainer
+              weekdayRecipeMap={map}
+              setEditItem={setEditItem}   
+              setDisplayEdit={setDisplayEdit}
+              setRecipeList={setRecipeList}
+            />
+            <PreviousRecipeContainer
+              recipeList={previouslyMadeList}
+              setEditItem={setEditItem}   
+              setDisplayEdit={setDisplayEdit}
+              setRecipeList={setRecipeList}
+            />
           </>
-        )}
+        ))}
       </div>
     </DndContext>
   );
@@ -120,14 +138,14 @@ function AddRecipeForm({ setDisplayForm, setRecipeList }) {
       <label htmlFor="recipeFormName">Recipe Name:</label><br/>
       <input type="text" id="recipeFormName" name="recipeFormName" onChange={(e) => setName(e.target.value)}/><br/>
       <label htmlFor="recipeFormUrl">Url:</label><br/>
-      <input type="text" id="recipeFormUrl" name="recipeFormUrl" onChange={(e) => setUrl(e.target.value)}/>
+      <input type="text" id="recipeFormUrl" name="recipeFormUrl" onChange={(e) => setUrl(e.target.value)}/><br/>
       <button className='submitFormButton' type='submit'>Add Recipe</button>
       <button className='exitForm' type='button' onClick={() => setDisplayForm(false)}>Cancel</button>
     </form>
   );
 }
 
-function PreviousRecipeContainer({ recipeList }) {
+function PreviousRecipeContainer({ recipeList, setEditItem, setDisplayEdit, setRecipeList }) {
   return (
     <div className='PrevousRecipeContainer'>
       <p>Previously Made</p>
@@ -138,6 +156,9 @@ function PreviousRecipeContainer({ recipeList }) {
             id={item.id}
             title={item.title}
             url={item.url}
+            setEditItem={setEditItem}
+            setDisplayEdit={setDisplayEdit}
+            setRecipeList={setRecipeList}
           />
         ))}
       </div>
@@ -147,7 +168,7 @@ function PreviousRecipeContainer({ recipeList }) {
 
 // weekdayRecipeMap is a map of DayContainer components,
 // which are mapped according to the day of the week they are planned
-function WeekContainer({ weekdayRecipeMap }) {
+function WeekContainer({ weekdayRecipeMap, setEditItem, setDisplayEdit, setRecipeList }) {
   let today = new Date().getDay()
   let dayContainerList = [];
 
@@ -161,6 +182,9 @@ function WeekContainer({ weekdayRecipeMap }) {
         weekday={weekdays[dayIndex]}
         recipe={recipe}
         dayIndex={dayIndex}
+        setEditItem={setEditItem}
+        setDisplayEdit={setDisplayEdit}
+        setRecipeList={setRecipeList}
       />
     );
   }
@@ -174,7 +198,7 @@ function WeekContainer({ weekdayRecipeMap }) {
 
 // Render every day of the week and conditionally render
 // a RecipeContainer only if there is a recipe for that day of the week.
-function DayContainer({ weekday, recipe, dayIndex }) {
+function DayContainer({ weekday, recipe, dayIndex, setEditItem, setDisplayEdit, setRecipeList }) {
   const { setNodeRef } = useDroppable({
     id: dayIndex
   });
@@ -188,13 +212,16 @@ function DayContainer({ weekday, recipe, dayIndex }) {
           id={recipe.id}
           title={recipe.title}
           url={recipe.url}
+          setEditItem={setEditItem}
+          setDisplayEdit={setDisplayEdit}
+          setRecipeList={setRecipeList}
         />
       )}
     </div>
   );
 }
 
-function RecipeContainer({ id, title, url }) {
+function RecipeContainer({ id, title, url, setEditItem, setDisplayEdit, setRecipeList }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: id
   });
@@ -202,6 +229,18 @@ function RecipeContainer({ id, title, url }) {
   const style = transform
     ? { transform: `translate(${transform.x}px, ${transform.y}px)` }
     : undefined;
+
+  const item = {
+    id: id,
+    title: title,
+    url: url
+  };
+
+  const removePlanned = async () => {
+    await updatePlannedDate(id, null);
+    const recipe = await getAllRecipes();
+    setRecipeList(recipe);
+  };
 
   return (
     <div ref={setNodeRef} style={style} className='RecipeContainer'>
@@ -222,7 +261,51 @@ function RecipeContainer({ id, title, url }) {
       >
         {title}
       </span>
+
+      {/* Edit Button */}
+      <span
+        className='editRecipe'
+        onClick={() => {
+          setEditItem(item);
+          setDisplayEdit(true);
+        }}
+      >
+        ✎
+      </span>
+
+      {/* Remove Button */}
+      <span
+        className='removeRecipe' 
+        onClick={removePlanned}
+      >
+        ✖
+      </span>
     </div>
+  );
+}
+
+function EditRecipeForm({ editItem, setDisplayEdit, setRecipeList }) {
+  const [newName, setNewName] = useState(editItem.title);
+  const [newUrl, setNewUrl] = useState(editItem.url);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // stop page refresh
+
+    if(newName !== editItem.name) await updateName(editItem.id, newName);
+    if(newUrl !== editItem.url) await updateUrl(editItem.id, newUrl);
+    const recipes = await getAllRecipes();
+    setRecipeList(recipes);
+    setDisplayEdit(false);
+  };
+  return (
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="recipeFormName">Recipe Name:</label><br/>
+      <input type="text" id="recipeFormName" name="recipeFormName" value={newName} onChange={(e) => setNewName(e.target.value)}/><br/>
+      <label htmlFor="recipeFormUrl">Url:</label><br/>
+      <input type="text" id="recipeFormUrl" name="recipeFormUrl" value={newUrl} onChange={(e) => setNewUrl(e.target.value)}/><br/>
+      <button className='submitFormButton' type='submit'>Update Recipe</button>
+      <button className='exitForm' type='button' onClick={() => setDisplayEdit(false)}>Cancel</button>
+    </form>
   );
 }
 
@@ -293,6 +376,44 @@ async function updatePlannedDate(id, planned) {
 
   try {
     const response = await fetch(url, {
+      method: "PUT"
+    });
+
+    if(!response.ok) {
+      throw new Error("Error updating planned date. Item will not be saved");
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function updateName(id, name) {
+  const url = new URL("http://localhost:9000/updateTitle")
+
+  url.searchParams.append("id", id);
+  url.searchParams.append("title", name);
+
+  try {
+    const response = await fetch(url, {
+      method: "PUT"
+    });
+
+    if(!response.ok) {
+      throw new Error("Error updating planned date. Item will not be saved");
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function updateUrl(id, url) {
+  const apiUrl = new URL("http://localhost:9000/updateUrl")
+
+  url.searchParams.append("id", id);
+  url.searchParams.append("url", url);
+
+  try {
+    const response = await fetch(apiUrl, {
       method: "PUT"
     });
 
