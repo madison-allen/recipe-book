@@ -14,3 +14,197 @@
 .url {
   cursor: pointer;
 }
+
+/* =========================
+   BASE (DARK MODE ONLY)
+========================= */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #121212;
+  color: #f2f2f2;
+}
+
+/* App wrapper */
+.App {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px;
+}
+
+/* =========================
+   BANNER
+========================= */
+
+.Banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.pageTitle {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.addRecipe {
+  font-size: 1.5rem;
+  background: #f2f2f2;
+  color: #121212;
+  border: none;
+  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+}
+
+/* =========================
+   WEEK VIEW
+========================= */
+
+.WeekContainer > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.DayContainer {
+  background: #1e1e1e;
+  border-radius: 10px;
+  padding: 10px;
+  min-height: 70px;
+  border: 1px solid #333;
+}
+
+.weekday {
+  font-size: 0.8rem;
+  color: #aaa;
+  margin-bottom: 6px;
+}
+
+/* =========================
+   RECIPE CARD
+========================= */
+
+.RecipeContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #262626;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #333;
+}
+
+.dragHandle {
+  cursor: grab;
+  font-size: 1.2rem;
+  padding: 4px;
+}
+
+.url {
+  flex: 1;
+  font-size: 0.95rem;
+  word-break: break-word;
+  color: #f2f2f2;
+}
+
+/* action icons */
+.editRecipe,
+.removeRecipe {
+  font-size: 1rem;
+  padding: 4px;
+  color: #f2f2f2;
+}
+
+/* =========================
+   PREVIOUS RECIPES
+========================= */
+
+.PrevousRecipeContainer {
+  margin-top: 20px;
+}
+
+.PrevousRecipeContainer p {
+  font-size: 1rem;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.recipeList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* =========================
+   FORMS (COMPACT MOBILE)
+========================= */
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0px; /* was 10px */
+  background: #1e1e1e;
+  padding: 12px; /* was 16px */
+  border-radius: 10px;
+  border: 1px solid #333;
+}
+
+label {
+  font-size: 1.0rem;
+  color: #aaa;
+  margin-top: 0px; /* tighter grouping */
+}
+
+input {
+  padding: 10px; /* was 10px */
+  border-radius: 8px;
+  border: 1px solid #333;
+  font-size: 0.95rem;
+  background: #121212;
+  color: #f2f2f2;
+}
+
+/* Buttons slightly tighter too */
+.submitFormButton {
+  background: #f2f2f2;
+  color: #121212;
+  border: none;
+  padding: 8px; /* was 10px */
+  border-radius: 8px;
+  margin-top: 4px;
+}
+
+.exitForm {
+  background: transparent;
+  border: none;
+  color: #aaa;
+  font-size: 0.85rem;
+  margin-top: 10px;
+}
+
+/* =========================
+   TOUCH OPTIMIZATION
+========================= */
+
+button,
+span {
+  touch-action: manipulation;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (min-width: 600px) {
+  .App {
+    max-width: 600px;
+  }
+}
