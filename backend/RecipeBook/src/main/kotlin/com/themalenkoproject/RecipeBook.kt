@@ -19,7 +19,7 @@ import org.http4k.server.asServer
 val app: HttpHandler = ServerFilters.Cors(
     CorsPolicy(
         originPolicy = OriginPolicy.AnyOf(listOf("http://localhost:3000")),
-        methods = listOf(GET, POST, OPTIONS),
+        methods = listOf(GET, POST, PUT, OPTIONS),
         headers = listOf("Content-Type"),
         credentials = true
     )).then(
