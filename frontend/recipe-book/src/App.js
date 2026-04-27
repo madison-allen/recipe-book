@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerSensor, TouchSensor} from "@dnd-kit/core";
 
 let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const API = "http://192.168.50.58:9000";
 
 function App() {
   const [recipeList, setRecipeList] = useState([]);
@@ -317,7 +318,7 @@ async function getAllRecipes() {
   let  recipeList = []
 
   try {
-    const response = await fetch('http://localhost:9000/getAllRecipes')
+    const response = await fetch(`${API}/getAllRecipes`)
     if(!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -347,7 +348,7 @@ function getPlannedRecipes(recipeList) {
 }
 
 async function saveNewRecipe(formData, setRecipeList) {
-  const url = new URL("http://localhost:9000/saveNewRecipe");
+  const url = new URL(`${API}/saveNewRecipe`);
 
   url.searchParams.append("url", formData.url);
   url.searchParams.append("recipe_name", formData.title);
@@ -369,7 +370,7 @@ async function saveNewRecipe(formData, setRecipeList) {
 }
 
 async function updatePlannedDate(id, planned) {
-  const url = new URL("http://localhost:9000/updatePlanned")
+  const url = new URL(`${API}/updatePlanned`)
 
   url.searchParams.append("id", id);
   url.searchParams.append("planned", planned);
@@ -388,7 +389,7 @@ async function updatePlannedDate(id, planned) {
 }
 
 async function updateName(id, name) {
-  const url = new URL("http://localhost:9000/updateTitle")
+  const url = new URL(`${API}/updateTitle`)
 
   url.searchParams.append("id", id);
   url.searchParams.append("title", name);
@@ -407,7 +408,7 @@ async function updateName(id, name) {
 }
 
 async function updateUrl(id, url) {
-  const apiUrl = new URL("http://localhost:9000/updateUrl")
+  const apiUrl = new URL(`${API}/updateUrl`)
 
   url.searchParams.append("id", id);
   url.searchParams.append("url", url);
