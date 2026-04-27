@@ -51,11 +51,13 @@ tasks {
 }
 
 dependencies {
-
     implementation(platform("org.http4k:http4k-bom:6.43.0.0"))
     implementation("org.http4k:http4k-core")
     implementation("org.xerial:sqlite-jdbc:3.41.2.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.2.2")
+    implementation("org.mindrot:jbcrypt:0.4")
+    implementation("org.http4k:http4k-format-jackson")
+    implementation("com.auth0:java-jwt:4.4.0")
     testImplementation("org.http4k:http4k-testing-hamkrest")
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.0.3")
     testImplementation("org.junit.jupiter:junit-jupiter-engine:6.0.3")
