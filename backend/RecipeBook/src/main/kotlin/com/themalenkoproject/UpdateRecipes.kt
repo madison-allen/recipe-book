@@ -6,7 +6,6 @@ import org.http4k.core.Response
 import org.http4k.core.Status
 import org.http4k.core.Status.Companion.BAD_REQUEST
 import org.http4k.core.Status.Companion.INTERNAL_SERVER_ERROR
-import java.sql.Connection
 
 fun updateLastMade(request: Request): Response {
     val lastMade: String = request.query("last_made") ?: return Response(BAD_REQUEST).body("No last made date specified.")
@@ -37,20 +36,20 @@ fun updateTitle(request: Request): Response {
 }
 
 fun updateField(field: String, value: String, id: Int): Response {
-    val connection: Connection = handleDatabaseConnection()
+    return try {
+        handleDatabaseConnection().use { connection ->
+            val query = "UPDATE $RECIPE_DB_TABLE SET $field = ? WHERE id = ?;"
+            val preparedStatement = connection.prepareStatement(query)
 
-    try {
-        val query = "UPDATE $RECIPE_DB_TABLE SET $field = ? WHERE id = ?;"
-        val preparedStatement = connection.prepareStatement(query)
+            preparedStatement.setString(1, value)
+            preparedStatement.setInt(2, id)
 
-        preparedStatement.setString(1, value)
-        preparedStatement.setInt(2, id)
-
-        preparedStatement.execute()
+            preparedStatement.execute()
+        }
+        Response(Status.OK)
     } catch (e: Exception) {
         e.printStackTrace()
-        return Response(INTERNAL_SERVER_ERROR).body(e.message.toString())
+        Response(INTERNAL_SERVER_ERROR).body(e.message.toString())
     }
 
-    return Response(Status.OK)
 }

@@ -14,30 +14,26 @@ import java.sql.Statement
 
 @OptIn(ExperimentalSerializationApi::class)
 fun  getAllRecipes(request: Request): Response {
-    val connection = handleDatabaseConnection()
-    val statement: Statement = connection.createStatement()
-
-    var status: Status = Status.OK
-    val recipes = mutableListOf<RecipeEntry>()
-    var body = ""
-
-    try {
-        val result: ResultSet = statement.executeQuery("""SELECT * FROM $RECIPE_DB_TABLE ORDER BY last_made DESC NULLS LAST""")
-        while (result.next()) {
-            val entry = RecipeEntry(
-                id = result.getInt("id"),
-                title = result.getString("title"),
-                url = result.getString("url"),
-                lastMade = result.getString("last_made"),
-                planned = result.getString("planned")
-            )
-            recipes.add(entry)
+    return try {
+        handleDatabaseConnection().use { connection ->
+            val recipes = mutableListOf<RecipeEntry>()
+            val statement: Statement = connection.createStatement()
+            val result: ResultSet = statement.executeQuery("""SELECT * FROM $RECIPE_DB_TABLE ORDER BY last_made DESC NULLS LAST""")
+            while (result.next()) {
+                val entry = RecipeEntry(
+                    id = result.getInt("id"),
+                    title = result.getString("title"),
+                    url = result.getString("url"),
+                    lastMade = result.getString("last_made"),
+                    planned = result.getString("planned")
+                )
+                recipes.add(entry)
+            }
+            val body = Json.encodeToString(recipes)
+            Response(Status.OK).body(body)
         }
-        body = Json.encodeToString(recipes)
     } catch (e: Exception) {
         e.printStackTrace()
-        return Response(INTERNAL_SERVER_ERROR).body(e.message.toString())
+        Response(INTERNAL_SERVER_ERROR).body(e.message.toString())
     }
-
-    return Response(status).body(body)
 }

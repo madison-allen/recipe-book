@@ -25,49 +25,50 @@ fun login(request: Request): Response {
     val password = login.password;
 
     val query = "SELECT password FROM $USERS_DB_TABLE WHERE username = ?";
-    val connection = handleDatabaseConnection();
-    val preparedStatement = connection.prepareStatement(query)
+    handleDatabaseConnection().use { connection ->
+        val preparedStatement = connection.prepareStatement(query)
 
-    preparedStatement.setString(1, username);
+        preparedStatement.setString(1, username);
 
-    val result: ResultSet = preparedStatement.executeQuery();
-    if (!result.next()) {
-        return Response(UNAUTHORIZED);
+        val result: ResultSet = preparedStatement.executeQuery();
+        if (!result.next()) {
+            return Response(UNAUTHORIZED);
+        }
+
+        val hashed = result.getString("password")
+        if (!verifyPassword(password, hashed)) {
+            return Response(UNAUTHORIZED);
+        }
+
+        val token = createToken(username);
+        return Response(OK)
+            .header("Content-Type", "application/json")
+            .body("""{"token":"$token"}""");
     }
-
-    val hashed = result.getString("password")
-    if (!verifyPassword(password, hashed)) {
-        return Response(UNAUTHORIZED);
-    }
-
-    val token = createToken(username);
-    return Response(OK)
-        .header("Content-Type", "application/json")
-        .body("""{"token":"$token"}""");
 }
 
 fun createUser(username: String, password: String) {
-    val connection = handleDatabaseConnection();
-    val statement = connection.createStatement();
-
     try {
-        statement.execute(
-            """
+        handleDatabaseConnection().use { connection ->
+            val statement = connection.createStatement();
+            statement.execute(
+                """
             CREATE TABLE IF NOT EXISTS $USERS_DB_TABLE (
                 username TEXT PRIMARY KEY,
                 password TEXT NOT NULL
             );
             """.trimIndent()
-        );
+            );
 
-        val query = "INSERT INTO $USERS_DB_TABLE (username, password) VALUES(?, ?);"
-        val preparedStatement = connection.prepareStatement(query)
-        val hashed = hashPassword(password);
+            val query = "INSERT INTO $USERS_DB_TABLE (username, password) VALUES(?, ?);"
+            val preparedStatement = connection.prepareStatement(query)
+            val hashed = hashPassword(password);
 
-        preparedStatement.setString(1, username);
-        preparedStatement.setString(2, hashed);
+            preparedStatement.setString(1, username);
+            preparedStatement.setString(2, hashed);
 
-        preparedStatement.execute();
+            preparedStatement.execute();
+        }
     } catch (e: Exception) {
         println("Cannot create user. Most likely it already exists");
     }
@@ -87,7 +88,7 @@ fun createToken(username: String): String {
     return JWT.create()
         .withSubject(username)
         .withIssuer(ISSUER)
-        .withExpiresAt(Date(System.currentTimeMillis() + 60 * 60 * 1000)) // 1 hour
+        .withExpiresAt(Date(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000)) // 7 days. Temporary as I don't feel like dealing with refreshes right now
         .sign(algorithm)
 }
 

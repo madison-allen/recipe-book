@@ -1,5 +1,7 @@
 package com.themalenkoproject
 
+import com.themalenkoproject.utils.DB_URL
+import com.themalenkoproject.utils.RECIPE_DB_TABLE
 import org.http4k.core.HttpHandler
 import org.http4k.core.Method.OPTIONS
 import org.http4k.core.Method.GET
@@ -15,17 +17,20 @@ import org.http4k.routing.bind
 import org.http4k.routing.routes
 import org.http4k.server.SunHttp
 import org.http4k.server.asServer
+import java.sql.Connection
+import java.sql.DriverManager
+import kotlin.use
 
 val Cors = ServerFilters.Cors(
     CorsPolicy(
         originPolicy = OriginPolicy.AllowAll(),
         methods = listOf(GET, POST, PUT, OPTIONS),
-        headers = listOf("Content-Type"),
+        headers = listOf("Content-Type", "Authorization"),
         credentials = false
     )
 );
 
-val publicRoutes = "/login" bind GET to ::login;
+val publicRoutes = "/login" bind POST to ::login;
 
 val jwtRoutes = authFilter.then(
     routes(
@@ -53,8 +58,26 @@ fun main() {
     val password = System.getenv("PASSWORD") ?: throw IllegalStateException("PASSWORD is not set")
     createUser(username, password);
 
+    initDatabaseConnection();
+
     val printingApp: HttpHandler = PrintRequest().then(app)
     val server = printingApp.asServer(SunHttp(9000)).start()
 
     println("Server started on " + server.port())
+}
+
+fun initDatabaseConnection() {
+    DriverManager.getConnection(DB_URL).use { connection ->
+        connection.createStatement().use { statement ->
+            statement.execute("""
+                CREATE TABLE IF NOT EXISTS $RECIPE_DB_TABLE (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    url TEXT NOT NULL,
+                    last_made DATE,
+                    planned DATE
+                );
+            """.trimIndent());
+        };
+    };
 }

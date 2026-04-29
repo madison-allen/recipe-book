@@ -1,5 +1,6 @@
 package com.themalenkoproject
 
+import com.themalenkoproject.utils.DB_URL
 import com.themalenkoproject.utils.RECIPE_DB_TABLE
 import org.http4k.client.JavaHttpClient
 import org.http4k.core.HttpHandler
@@ -46,45 +47,23 @@ fun saveNewRecipe(request: Request): Response {
 }
 
 fun handleDatabaseConnection(): Connection {
-    val url = "jdbc:sqlite:recipe.db"
-    val connection = DriverManager.getConnection(url)
-    val statement: Statement = connection.createStatement()
-
-    try {
-        statement.execute(
-            """
-            CREATE TABLE IF NOT EXISTS $RECIPE_DB_TABLE (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL,
-                url TEXT NOT NULL,
-                last_made DATE,
-                planned DATE
-            );
-        """.trimIndent()
-        )
-    } catch (e: Exception) {
-        e.printStackTrace()
-    }
-
-    return connection
+    return DriverManager.getConnection(DB_URL);
 }
 
 fun insertRecipe(recipeName: String, url: String): Status {
-    val connection = handleDatabaseConnection()
-    val statement: Statement = connection.createStatement()
+    return try {
+        handleDatabaseConnection().use { connection ->
+            val query = "INSERT INTO $RECIPE_DB_TABLE (title, url) VALUES(?, ?);"
+            val preparedStatement = connection.prepareStatement(query)
 
-    try {
-        val query = "INSERT INTO $RECIPE_DB_TABLE (title, url) VALUES(?, ?);"
-        val preparedStatement = connection.prepareStatement(query)
+            preparedStatement.setString(1, recipeName)
+            preparedStatement.setString(2, url)
 
-        preparedStatement.setString(1, recipeName)
-        preparedStatement.setString(2, url)
-
-        preparedStatement.execute()
+            preparedStatement.execute()
+        }
+        Status.OK;
     }catch (e: Exception) {
         e.printStackTrace()
         return INTERNAL_SERVER_ERROR
     }
-
-    return Status.OK
 }
