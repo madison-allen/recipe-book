@@ -1,11 +1,11 @@
-import './App.css';
+import './mainPage.css';
 import { useEffect, useState } from 'react';
 import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerSensor, TouchSensor} from "@dnd-kit/core";
 
 let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const API = "http://192.168.50.58:9000";
 
-function App() {
+function MainPage({ setHasToken }) {
   const [recipeList, setRecipeList] = useState([]);
   const [displayForm, setDisplayForm] = useState(false);
   const [displayEdit, setDisplayEdit] = useState(false);
@@ -13,7 +13,7 @@ function App() {
 
   useEffect(() => {
     async function fetchRecipes() {
-      const recipes = await getAllRecipes();
+      const recipes = await getAllRecipes(setHasToken);
       setRecipeList(recipes);
     }
     fetchRecipes();
@@ -51,7 +51,7 @@ function App() {
 
     const formatted = newDate.toLocaleDateString("en-CA");
     console.log(formatted);
-    await updatePlannedDate(recipeId, formatted);
+    await updatePlannedDate(recipeId, formatted, setHasToken);
 
     setRecipeList(prev =>
       prev.map(r =>
@@ -72,34 +72,42 @@ function App() {
     })
   );
 
+  let recipeProps = {
+    setEditItem: setEditItem,  
+    setDisplayEdit: setDisplayEdit,
+    setRecipeList: setRecipeList,
+    setHasToken: setHasToken
+  };
+
+  let formProps = {
+    setDisplayEdit: setDisplayEdit,
+    setDisplayForm: setDisplayForm,
+    setRecipeList: setRecipeList,
+    setHasToken: setHasToken
+  };
+
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-      <div className='App'>
+      <div className='MainPage'>
         {displayForm ? (
           <AddRecipeForm 
-            setDisplayForm={setDisplayForm} 
-            setRecipeList={setRecipeList}
+            formProps={formProps}
           />
         ) : (displayEdit ? (
           <EditRecipeForm
             editItem={editItem}
-            setDisplayEdit={setDisplayEdit}
-            setRecipeList={setRecipeList}
+            formProps={formProps}
           />
         ) : (
           <>
             <Banner setDisplayForm={setDisplayForm} />
             <WeekContainer
               weekdayRecipeMap={map}
-              setEditItem={setEditItem}   
-              setDisplayEdit={setDisplayEdit}
-              setRecipeList={setRecipeList}
+              recipeProps={recipeProps}
             />
             <PreviousRecipeContainer
               recipeList={previouslyMadeList}
-              setEditItem={setEditItem}   
-              setDisplayEdit={setDisplayEdit}
-              setRecipeList={setRecipeList}
+              recipeProps={recipeProps}
             />
           </>
         ))}
@@ -119,7 +127,7 @@ function Banner({ setDisplayForm }) {
   );
 }
 
-function AddRecipeForm({ setDisplayForm, setRecipeList }) {
+function AddRecipeForm({ formProps }) {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
 
@@ -131,8 +139,8 @@ function AddRecipeForm({ setDisplayForm, setRecipeList }) {
       url: url
     };
 
-    await saveNewRecipe(formData, setRecipeList);
-    setDisplayForm(false);
+    await saveNewRecipe(formData, formProps.setRecipeList, formProps.setHasToken);
+    formProps.setDisplayForm(false);
   };
   return (
     <form onSubmit={handleSubmit}>
@@ -141,12 +149,12 @@ function AddRecipeForm({ setDisplayForm, setRecipeList }) {
       <label htmlFor="recipeFormUrl">Url:</label><br/>
       <input type="text" id="recipeFormUrl" name="recipeFormUrl" onChange={(e) => setUrl(e.target.value)}/><br/>
       <button className='submitFormButton' type='submit'>Add Recipe</button>
-      <button className='exitForm' type='button' onClick={() => setDisplayForm(false)}>Cancel</button>
+      <button className='exitForm' type='button' onClick={() => formProps.setDisplayForm(false)}>Cancel</button>
     </form>
   );
 }
 
-function PreviousRecipeContainer({ recipeList, setEditItem, setDisplayEdit, setRecipeList }) {
+function PreviousRecipeContainer({ recipeList, recipeProps }) {
   return (
     <div className='PrevousRecipeContainer'>
       <p>Previously Made</p>
@@ -157,9 +165,7 @@ function PreviousRecipeContainer({ recipeList, setEditItem, setDisplayEdit, setR
             id={item.id}
             title={item.title}
             url={item.url}
-            setEditItem={setEditItem}
-            setDisplayEdit={setDisplayEdit}
-            setRecipeList={setRecipeList}
+            recipeProps={recipeProps}
           />
         ))}
       </div>
@@ -169,7 +175,7 @@ function PreviousRecipeContainer({ recipeList, setEditItem, setDisplayEdit, setR
 
 // weekdayRecipeMap is a map of DayContainer components,
 // which are mapped according to the day of the week they are planned
-function WeekContainer({ weekdayRecipeMap, setEditItem, setDisplayEdit, setRecipeList }) {
+function WeekContainer({ weekdayRecipeMap, recipeProps }) {
   let today = new Date().getDay()
   let dayContainerList = [];
 
@@ -183,9 +189,7 @@ function WeekContainer({ weekdayRecipeMap, setEditItem, setDisplayEdit, setRecip
         weekday={weekdays[dayIndex]}
         recipe={recipe}
         dayIndex={dayIndex}
-        setEditItem={setEditItem}
-        setDisplayEdit={setDisplayEdit}
-        setRecipeList={setRecipeList}
+        recipeProps={recipeProps}
       />
     );
   }
@@ -199,7 +203,7 @@ function WeekContainer({ weekdayRecipeMap, setEditItem, setDisplayEdit, setRecip
 
 // Render every day of the week and conditionally render
 // a RecipeContainer only if there is a recipe for that day of the week.
-function DayContainer({ weekday, recipe, dayIndex, setEditItem, setDisplayEdit, setRecipeList }) {
+function DayContainer({ weekday, recipe, dayIndex, recipeProps }) {
   const { setNodeRef } = useDroppable({
     id: dayIndex
   });
@@ -213,16 +217,14 @@ function DayContainer({ weekday, recipe, dayIndex, setEditItem, setDisplayEdit, 
           id={recipe.id}
           title={recipe.title}
           url={recipe.url}
-          setEditItem={setEditItem}
-          setDisplayEdit={setDisplayEdit}
-          setRecipeList={setRecipeList}
+          recipeProps={recipeProps}
         />
       )}
     </div>
   );
 }
 
-function RecipeContainer({ id, title, url, setEditItem, setDisplayEdit, setRecipeList }) {
+function RecipeContainer({ id, title, url, recipeProps }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({
     id: id
   });
@@ -238,9 +240,9 @@ function RecipeContainer({ id, title, url, setEditItem, setDisplayEdit, setRecip
   };
 
   const removePlanned = async () => {
-    await updatePlannedDate(id, null);
-    const recipe = await getAllRecipes();
-    setRecipeList(recipe);
+    await updatePlannedDate(id, null, recipeProps.setHasToken);
+    const recipe = await getAllRecipes(recipeProps.setHasToken);
+    recipeProps.setRecipeList(recipe);
   };
 
   return (
@@ -267,8 +269,8 @@ function RecipeContainer({ id, title, url, setEditItem, setDisplayEdit, setRecip
       <span
         className='editRecipe'
         onClick={() => {
-          setEditItem(item);
-          setDisplayEdit(true);
+          recipeProps.setEditItem(item);
+          recipeProps.setDisplayEdit(true);
         }}
       >
         ✎
@@ -285,18 +287,18 @@ function RecipeContainer({ id, title, url, setEditItem, setDisplayEdit, setRecip
   );
 }
 
-function EditRecipeForm({ editItem, setDisplayEdit, setRecipeList }) {
+function EditRecipeForm({ editItem, formProps }) {
   const [newName, setNewName] = useState(editItem.title);
   const [newUrl, setNewUrl] = useState(editItem.url);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); // stop page refresh
 
-    if(newName !== editItem.name) await updateName(editItem.id, newName);
-    if(newUrl !== editItem.url) await updateUrl(editItem.id, newUrl);
-    const recipes = await getAllRecipes();
-    setRecipeList(recipes);
-    setDisplayEdit(false);
+    if(newName !== editItem.name) await updateName(editItem.id, newName, formProps.setHasToken);
+    if(newUrl !== editItem.url) await updateUrl(editItem.id, newUrl, formProps.setHasToken);
+    const recipes = await getAllRecipes(formProps.setHasToken);
+    formProps.setRecipeList(recipes);
+    formProps.setDisplayEdit(false);
   };
   return (
     <form onSubmit={handleSubmit}>
@@ -305,7 +307,7 @@ function EditRecipeForm({ editItem, setDisplayEdit, setRecipeList }) {
       <label htmlFor="recipeFormUrl">Url:</label><br/>
       <input type="text" id="recipeFormUrl" name="recipeFormUrl" value={newUrl} onChange={(e) => setNewUrl(e.target.value)}/><br/>
       <button className='submitFormButton' type='submit'>Update Recipe</button>
-      <button className='exitForm' type='button' onClick={() => setDisplayEdit(false)}>Cancel</button>
+      <button className='exitForm' type='button' onClick={() => formProps.setDisplayEdit(false)}>Cancel</button>
     </form>
   );
 }
@@ -314,12 +316,23 @@ function redirect(url) {
   window.location.href = url;
 }
 
-async function getAllRecipes() {
+async function getAllRecipes(setHasToken) {
   let  recipeList = []
 
   try {
-    const response = await fetch(`${API}/getAllRecipes`)
-    if(!response.ok) {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${API}/getAllRecipes`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
+
+    if(response.status === 401) {
+      setHasToken(false);
+    }
+    else if(!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
@@ -347,40 +360,56 @@ function getPlannedRecipes(recipeList) {
   });
 }
 
-async function saveNewRecipe(formData, setRecipeList) {
+async function saveNewRecipe(formData, setRecipeList, setHasToken) {
   const url = new URL(`${API}/saveNewRecipe`);
 
   url.searchParams.append("url", formData.url);
   url.searchParams.append("recipe_name", formData.title);
 
   try {
+    const token = localStorage.getItem('token');
     const response = await fetch(url, {
-      method: "POST"
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
     });
 
-    if(!response.ok) {
+    if(response.status === 401) {
+      setHasToken(false);
+    }
+    else if(!response.ok) {
       throw new Error("Error saving new recipe");
     }
 
-    const recipes = await getAllRecipes();
+    const recipes = await getAllRecipes(setHasToken);
     setRecipeList(recipes);
   } catch (error) {
     console.error(error);
   }
 }
 
-async function updatePlannedDate(id, planned) {
+async function updatePlannedDate(id, planned, setHasToken) {
   const url = new URL(`${API}/updatePlanned`)
 
   url.searchParams.append("id", id);
   url.searchParams.append("planned", planned);
 
   try {
+    const token = localStorage.getItem('token');
     const response = await fetch(url, {
-      method: "PUT"
+      method: "PUT",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
     });
 
-    if(!response.ok) {
+    if(response.status === 401) {
+      setHasToken(false);
+    }
+    else if(!response.ok) {
       throw new Error("Error updating planned date. Item will not be saved");
     }
   } catch (error) {
@@ -388,42 +417,58 @@ async function updatePlannedDate(id, planned) {
   }
 }
 
-async function updateName(id, name) {
+async function updateName(id, name, setHasToken) {
   const url = new URL(`${API}/updateTitle`)
 
   url.searchParams.append("id", id);
   url.searchParams.append("title", name);
 
   try {
+    const token = localStorage.getItem('token');
     const response = await fetch(url, {
-      method: "PUT"
+      method: "PUT",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
     });
 
-    if(!response.ok) {
-      throw new Error("Error updating planned date. Item will not be saved");
+    if(response.status === 401) {
+      setHasToken(false);
+    }
+    else if(!response.ok) {
+      throw new Error("Error updating name. Item will not be saved");
     }
   } catch (error) {
     console.error(error);
   }
 }
 
-async function updateUrl(id, url) {
+async function updateUrl(id, url, setHasToken) {
   const apiUrl = new URL(`${API}/updateUrl`)
 
   url.searchParams.append("id", id);
   url.searchParams.append("url", url);
 
   try {
+    const token = localStorage.getItem('token');
     const response = await fetch(apiUrl, {
-      method: "PUT"
+      method: "PUT",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
     });
 
-    if(!response.ok) {
-      throw new Error("Error updating planned date. Item will not be saved");
+    if(response.status === 401) {
+      setHasToken(false);
+    }
+    else if(!response.ok) {
+      throw new Error("Error updating url. Item will not be saved");
     }
   } catch (error) {
     console.error(error);
   }
 }
 
-export default App;
+export default MainPage;

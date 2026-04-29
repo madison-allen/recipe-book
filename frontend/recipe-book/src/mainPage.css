@@ -1,4 +1,4 @@
-.App {
+.MainPage {
   text-align: center;
 }
 
@@ -31,8 +31,8 @@ body {
   color: #f2f2f2;
 }
 
-/* App wrapper */
-.App {
+/* MainPage wrapper */
+.MainPage {
   max-width: 480px;
   margin: 0 auto;
   padding: 12px;
@@ -204,7 +204,7 @@ span {
 ========================= */
 
 @media (min-width: 600px) {
-  .App {
+  .MainPage {
     max-width: 600px;
   }
 }
