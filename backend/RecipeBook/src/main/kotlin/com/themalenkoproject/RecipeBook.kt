@@ -45,8 +45,8 @@ val jwtRoutes = authFilter.then(
 
 val app: HttpHandler = Cors.then(
     routes(
-        publicRoutes,
-        jwtRoutes
+        "/api" bind publicRoutes,
+        "/api" bind jwtRoutes
     )
 );
 
