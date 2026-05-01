@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { DndContext, useDraggable, useDroppable, useSensor, useSensors, PointerSensor, TouchSensor} from "@dnd-kit/core";
 
 let weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const API = "http://192.168.50.58:9000";
 
 function MainPage({ setHasToken }) {
   const [recipeList, setRecipeList] = useState([]);
@@ -320,8 +319,9 @@ async function getAllRecipes(setHasToken) {
   let  recipeList = []
 
   try {
+    const url = '/api/getAllRecipes'
     const token = localStorage.getItem('token');
-    const response = await fetch(`${API}/getAllRecipes`, {
+    const response = await fetch(url, {
       method: "GET",
       headers: {
         "Authorization": `Bearer ${token}`,
@@ -361,10 +361,11 @@ function getPlannedRecipes(recipeList) {
 }
 
 async function saveNewRecipe(formData, setRecipeList, setHasToken) {
-  const url = new URL(`${API}/saveNewRecipe`);
-
-  url.searchParams.append("url", formData.url);
-  url.searchParams.append("recipe_name", formData.title);
+  const params = new URLSearchParams({
+    url: formData.url,
+    recipe_name: formData.title
+  });
+  const url = `/api/saveNewRecipe?${params}`
 
   try {
     const token = localStorage.getItem('token');
@@ -391,10 +392,11 @@ async function saveNewRecipe(formData, setRecipeList, setHasToken) {
 }
 
 async function updatePlannedDate(id, planned, setHasToken) {
-  const url = new URL(`${API}/updatePlanned`)
-
-  url.searchParams.append("id", id);
-  url.searchParams.append("planned", planned);
+  const params = new URLSearchParams({
+    id: id,
+    planned: planned
+  });
+  const url = `/api/updatePlanned?${params}`
 
   try {
     const token = localStorage.getItem('token');
@@ -418,10 +420,11 @@ async function updatePlannedDate(id, planned, setHasToken) {
 }
 
 async function updateName(id, name, setHasToken) {
-  const url = new URL(`${API}/updateTitle`)
-
-  url.searchParams.append("id", id);
-  url.searchParams.append("title", name);
+  const params = new URLSearchParams({
+    id: id,
+    title: name
+  });
+  const url = `/api/updateTitle?${params}`
 
   try {
     const token = localStorage.getItem('token');
@@ -445,10 +448,11 @@ async function updateName(id, name, setHasToken) {
 }
 
 async function updateUrl(id, url, setHasToken) {
-  const apiUrl = new URL(`${API}/updateUrl`)
-
-  url.searchParams.append("id", id);
-  url.searchParams.append("url", url);
+  const params = new URLSearchParams({
+    id: id,
+    url: url
+  });
+  const apiUrl = `/api/updateUrl?${params}`
 
   try {
     const token = localStorage.getItem('token');

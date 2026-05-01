@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-const API = "http://192.168.50.58:9000";
-
 function Login({ setHasToken }) {
    const [username, setUsername] = useState("");
    const [password, setPassword] = useState("");
@@ -40,7 +38,7 @@ function Login({ setHasToken }) {
 }
 
 async function attemptLogin(credentials) {
-  const url = new URL(`${API}/login`)
+  const url = '/api/login'
 
   try {
     const response = await fetch(url, {
