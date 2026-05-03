@@ -1,0 +1,53 @@
+/* =========================
+   LOGIN PAGE
+========================= */
+
+.loginPage {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 12px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* vertical center */
+}
+
+/* Optional title */
+.loginTitle {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+/* Improve form spacing specifically for login */
+.loginPage form {
+  gap: 8px; /* override your global 0 gap */
+}
+
+/* Inputs feel better on mobile */
+.loginPage input {
+  padding: 12px;
+  font-size: 1rem;
+}
+
+/* Button slightly larger for touch */
+.loginPage .submitFormButton {
+  padding: 10px;
+  font-size: 1rem;
+}
+
+/* Add a subtle card feel */
+.loginPage form {
+  box-shadow: 0 0 0 1px #333;
+}
+
+/* =========================
+   RESPONSIVE TWEAK
+========================= */
+
+@media (min-width: 600px) {
+  .loginPage {
+    max-width: 400px;
+  }
+}

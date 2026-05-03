@@ -1,4 +1,5 @@
 import { useState } from "react";
+import './login.css';
 
 function Login({ setHasToken }) {
    const [username, setUsername] = useState("");
@@ -26,11 +27,12 @@ function Login({ setHasToken }) {
 
    return (
       <div className='loginPage'>
+         <div className="loginTitle">Login</div>
          <form onSubmit={handleSubmit}>
-            <label htmlFor="loginFormUsername">Username:</label><br/>
-            <input type="text" id="loginFormUsername" name="loginFormUsername" onChange={(e) => setUsername(e.target.value)}/><br/>
-            <label htmlFor="loginFormPassword">Password:</label><br/>
-            <input type="text" id="loginFormPassword" name="loginFormPassword" onChange={(e) => setPassword(e.target.value)}/><br/>
+            <label htmlFor="loginFormUsername">Username:</label>
+            <input type="text" id="loginFormUsername" name="loginFormUsername" onChange={(e) => setUsername(e.target.value)}/>
+            <label htmlFor="loginFormPassword">Password:</label>
+            <input type="password" id="loginFormPassword" name="loginFormPassword" onChange={(e) => setPassword(e.target.value)}/>
             <button className='submitFormButton' type='submit'>Login</button>
          </form>
       </div>
