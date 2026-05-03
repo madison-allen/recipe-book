@@ -7,7 +7,6 @@ services:
     volumes:
       - ./data:/app/data
     environment:
-      USERNAME: username
-      PASSWORD: password
-      JWT_SECRET: jwt_secret
-      HOST: 0.0.0.0
+      USERNAME: #username
+      PASSWORD: #password
+      JWT_SECRET: #jwt_secret
