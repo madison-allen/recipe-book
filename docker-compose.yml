@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+      - "9000:9000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      USERNAME: username
+      PASSWORD: password
+      JWT_SECRET: jwt_secret
+      HOST: 0.0.0.0
